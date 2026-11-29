@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e13">
+  <meta name="description" content="Siapkan layer teks editable dan ekspor struktur XML Alight Motion.">
+  <title>SS to XML — Conversion Studio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090c11;--panel:rgba(22,28,38,.78);--panel2:rgba(29,37,49,.72);--line:rgba(190,205,226,.13);--text:#edf2f8;--muted:#8e9aaa;--blue:#7aa7ff;--blue2:#4e82e8;--good:#79d6ae;--danger:#ff8f8f;--radius:18px}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 520px at 90% -10%,rgba(66,104,172,.18),transparent 60%),radial-gradient(700px 500px at -20% 20%,rgba(48,83,130,.13),transparent 60%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    button,input,select{font:inherit}button{cursor:pointer}.app{max-width:1180px;margin:auto;padding:20px 16px 48px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 22px}.brand{display:flex;align-items:center;gap:11px}.brandmark{width:36px;height:36px;border:1px solid rgba(143,178,239,.32);background:linear-gradient(145deg,rgba(95,137,211,.28),rgba(255,255,255,.04));border-radius:12px;display:grid;place-items:center;color:#b9d0ff;font-weight:800;letter-spacing:-1px}.brand h1{font-size:15px;margin:0;letter-spacing:.01em}.brand p{margin:1px 0 0;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.status{border:1px solid var(--line);padding:6px 10px;border-radius:99px;color:#b8c5d5;font-size:11px;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.025)}.dot{width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 10px rgba(121,214,174,.55)}
+    .intro{margin:8px 0 22px}.eyebrow{color:#9bb9ec;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}.intro h2{font-size:clamp(25px,5vw,38px);letter-spacing:-.045em;line-height:1.1;margin:8px 0}.intro p{color:var(--muted);max-width:620px;margin:0}
+    .workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:16px;align-items:start}.panel{background:linear-gradient(145deg,rgba(27,35,47,.86),rgba(16,21,29,.82));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 50px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden}.panelhead{padding:17px 18px 13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.panelhead h3{margin:0;font-size:13px;font-weight:650}.sub{color:var(--muted);font-size:11px}.panelbody{padding:17px}
+    .drop{border:1px dashed rgba(153,179,218,.32);background:rgba(125,158,211,.045);border-radius:14px;min-height:142px;display:grid;place-items:center;text-align:center;padding:18px;transition:.18s}.drop.drag{border-color:var(--blue);background:rgba(91,137,220,.12)}.uploadicon{width:38px;height:38px;border-radius:12px;background:rgba(122,167,255,.12);display:grid;place-items:center;color:#a9c6ff;margin:0 auto 9px}.drop strong{display:block;font-size:13px}.drop span{display:block;color:var(--muted);font-size:11px;margin-top:4px}.drop button{margin-top:12px}.btn{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:rgba(255,255,255,.045);color:var(--text);font-weight:600;font-size:12px;transition:background .16s,border-color .16s,transform .16s}.btn:hover{background:rgba(255,255,255,.09);border-color:rgba(172,195,231,.3)}.btn:active{transform:scale(.985)}.btn.primary{background:linear-gradient(135deg,#6998ef,#4777d5);border-color:rgba(145,180,255,.55);color:white;box-shadow:0 7px 20px rgba(57,105,197,.2)}.btn.primary:hover{background:linear-gradient(135deg,#7ba7f7,#5685e0)}.btn.small{padding:6px 9px;font-size:11px}.btn.ghost{background:transparent}.btn.danger{color:#ffaaaa}.filemeta{display:none;margin-top:10px;padding:9px 11px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:10px;color:#cbd5e1;font-size:11px;overflow-wrap:anywhere}
+    .previewwrap{margin-top:15px;background:#080a0e;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;justify-content:center;min-height:230px;overflow:hidden}.canvas{position:relative;width:min(100%,280px);aspect-ratio:9/16;background:linear-gradient(145deg,#1b2430,#111722);overflow:hidden;border-radius:5px;box-shadow:0 8px 30px #0008}.canvas img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.emptycanvas{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#738093;font-size:11px;padding:20px}.textnode{position:absolute;white-space:pre-wrap;max-width:90%;transform:translate(-50%,-50%);font-weight:500;line-height:1.15;overflow-wrap:anywhere;text-shadow:0 1px 3px #0008;cursor:move;user-select:none}.previewhint{font-size:10px;color:var(--muted);margin-top:8px}
+    .sectionlabel{font-size:10px;color:#a6b4c6;text-transform:uppercase;letter-spacing:.13em;font-weight:700;margin:18px 0 10px}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:10px;color:var(--muted)}.field input,.field select{width:100%;min-width:0;border:1px solid var(--line);background:rgba(5,9,15,.48);color:var(--text);border-radius:9px;padding:9px 10px;outline:none;font-size:12px}.field input:focus,.field select:focus{border-color:rgba(122,167,255,.65);box-shadow:0 0 0 3px rgba(122,167,255,.09)}input[type=color]{height:37px;padding:4px}.rangehint{font-size:10px;color:var(--muted)}
+    .layerlist{display:flex;flex-direction:column;gap:8px}.layeritem{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);padding:10px;display:flex;align-items:center;gap:9px}.layeritem.active{border-color:rgba(122,167,255,.55);background:rgba(85,129,207,.09)}.layernum{width:25px;height:25px;border-radius:8px;background:rgba(122,167,255,.12);color:#b5ceff;display:grid;place-items:center;font-size:10px;flex:none}.layerinfo{min-width:0;flex:1}.layerinfo strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.layerinfo span{font-size:10px;color:var(--muted)}.layeractions{display:flex;gap:4px}.emptylayers{color:var(--muted);font-size:11px;padding:14px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+    .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.settings .field input{padding:8px}.editorbox{margin-top:12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(5,9,15,.22)}.editorhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.editorhead strong{font-size:11px}.hidden{display:none!important}.notice{margin-top:13px;padding:10px 11px;border-radius:10px;border:1px solid rgba(233,186,108,.2);background:rgba(190,135,53,.07);color:#d8c39e;font-size:10px;line-height:1.55}.notice b{color:#f0d7a9}.footeractions{display:flex;gap:8px;margin-top:14px}.footeractions .btn{flex:1}.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#202a38;border:1px solid #40516a;color:#eaf1fb;padding:10px 14px;border-radius:12px;font-size:12px;box-shadow:0 12px 35px #0008;transition:.2s;z-index:5;max-width:calc(100vw - 30px)}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:760px){.app{padding:13px 12px 32px}.workspace{grid-template-columns:1fr}.topbar{padding-bottom:17px}.intro{margin-bottom:17px}.panelbody{padding:14px}.panelhead{padding:14px}.previewwrap{min-height:210px}.canvas{width:min(68vw,270px)}.settings{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:370px){.settings{grid-template-columns:1fr 1fr}.fieldgrid{grid-template-columns:1fr 1fr}.status{font-size:10px;padding:5px 8px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brandmark">S/XML</div><div><h1>SS to XML</h1><p>Conversion studio</p></div></div>
+    <div class="status"><i class="dot"></i> V1 · Text layer builder</div>
+  </header>
+  <section class="intro">
+    <div class="eyebrow">Alight Motion project utility</div>
+    <h2>Turn screenshots into<br>editable compositions.</h2>
+    <p>Siapkan canvas, susun layer teks, lalu ekspor struktur XML untuk pengujian di Alight Motion.</p>
+  </section>
+
+  <main class="workspace">
+    <section class="panel">
+      <div class="panelhead"><div><h3>01 / Source & preview</h3><div class="sub">Screenshot sebagai referensi visual</div></div><span class="sub" id="imageState">No image</span></div>
+      <div class="panelbody">
+        <div class="drop" id="dropzone">
+          <div><div class="uploadicon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div><strong>Choose a screenshot</strong><span>PNG, JPG, atau WebP · Maksimal 12 MB</span><button class="btn" id="chooseBtn" type="button">Browse image</button><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+        </div>
+        <div class="filemeta" id="filemeta"></div>
+        <div class="previewwrap"><div class="canvas" id="canvas"><div class="emptycanvas" id="emptycanvas">Screenshot preview<br>Upload gambar untuk memulai</div></div></div>
+        <div class="previewhint">Preview hanya untuk penempatan visual. Drag layer teks pada canvas untuk mengubah posisinya.</div>
+        <div class="sectionlabel">Project settings</div>
+        <div class="settings">
+          <div class="field"><label for="width">Canvas width</label><input id="width" type="number" min="1" max="4320" value="1080"></div>
+          <div class="field"><label for="height">Canvas height</label><input id="height" type="number" min="1" max="4320" value="1920"></div>
+          <div class="field"><label for="fps">FPS</label><input id="fps" type="number" min="1" max="120" value="30"></div>
+          <div class="field"><label for="duration">Duration (ms)</label><input id="duration" type="number" min="100" max="600000" value="5000"></div>
+          <div class="field" style="grid-column:span 2"><label for="projectTitle">Project title</label><input id="projectTitle" value="SS to XML Project" maxlength="80"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panelhead"><div><h3>02 / Editable text layers</h3><div class="sub">Tambah dan atur teks secara manual</div></div><button class="btn small" id="addLayer" type="button">+ Add layer</button></div>
+      <div class="panelbody">
+        <div id="layerList" class="layerlist"><div class="emptylayers">Belum ada layer teks. Tambahkan layer pertama.</div></div>
+        <div class="editorbox hidden" id="editor">
+          <div class="editorhead"><strong id="editorTitle">Text layer</strong><button class="btn small ghost danger" id="deleteLayer" type="button">Delete</button></div>
+          <div class="field"><label for="textValue">Text content</label><input id="textValue" maxlength="500" placeholder="Tulis teks..."></div>
+          <div class="fieldgrid" style="margin-top:10px">
+            <div class="field"><label for="font">Font family</label><select id="font"><option value="Roboto">Roboto</option><option value="Open Sans">Open Sans</option><option value="Montserrat">Montserrat</option><option value="Lato">Lato</option><option value="Poppins">Poppins</option></select></div>
+            <div class="field"><label for="weight">Font weight</label><select id="weight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semi Bold</option><option value="700">Bold</option></select></div>
+            <div class="field"><label for="size">Font size</label><input id="size" type="number" min="1" max="500" value="48"></div>
+            <div class="field"><label for="color">Text color</label><input id="color" type="color" value="#ffffff"></div>
+            <div class="field"><label for="x">Position X</label><input id="x" type="number" value="540"></div>
+            <div class="field"><label for="y">Position Y</label><input id="y" type="number" value="960"></div>
+            <div class="field"><label for="scale">Scale</label><input id="scale" type="number" min="0.05" max="10" step=".05" value="1"></div>
+            <div class="field"><label for="wrapWidth">Wrap width</label><input id="wrapWidth" type="number" min="1" max="2160" value="900"></div>
+            <div class="field"><label for="align">Alignment</label><select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+          </div>
+        </div>
+        <div class="notice"><b>Catatan kompatibilitas:</b> V1 menghasilkan layer teks editable berdasarkan struktur XML contoh. Screenshot belum dikemas sebagai media native Alight Motion; fitur pengemasan aset, OCR otomatis, dan segmentasi akan dikerjakan setelah pengujian impor XML dasar.</div>
+        <div class="footeractions"><button class="btn" id="resetBtn" type="button">Reset</button><button class="btn primary" id="exportBtn" type="button">Generate XML ↓</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const state = { imageUrl:null, imageName:"", layers:[], selected:null, dragging:null };
+  const toast = message => { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2600); };
+  const num = (v,d) => Number.isFinite(Number(v)) ? Number(v) : d;
+  const getLayer = () => state.layers.find(x=>x.id===state.selected);
+  const defaults = () => ({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),text:"New text",font:"Roboto",weight:"400",size:48,color:"#ffffff",x:540,y:960,scale:1,wrapWidth:900,align:"left"});
+  function updatePreview(){
+    const canvas=$("canvas"); canvas.querySelectorAll(".textnode").forEach(n=>n.remove());
+    $("emptycanvas").classList.toggle("hidden",!!state.imageUrl);
+    const w=num($("width").value,1080),h=num($("height").value,1920);
+    state.layers.forEach(layer=>{
+      const node=document.createElement("div"); node.className="textnode"; node.dataset.id=layer.id;
+      node.textContent=layer.text || " "; node.style.left=(layer.x/w*100)+"%"; node.style.top=(layer.y/h*100)+"%";
+      node.style.color=layer.color; node.style.fontSize=(layer.size* Math.min(canvas.clientWidth/w,canvas.clientHeight/h))+"px";
+      node.style.fontFamily=JSON.stringify(layer.font)+",sans-serif"; node.style.fontWeight=layer.weight;
+      node.style.width=Math.min(90,layer.wrapWidth/w*100)+"%"; node.style.textAlign=layer.align;
+      node.style.transform=`translate(-50%,-50%) scale(${layer.scale})`;
+      if(layer.id===state.selected) node.style.outline="1px solid rgba(122,167,255,.8)";
+      node.addEventListener("pointerdown",startDrag); canvas.appendChild(node);
+    });
+  }
+  function renderList(){
+    const list=$("layerList"); list.innerHTML="";
+    if(!state.layers.length){list.innerHTML='<div class="emptylayers">Belum ada layer teks. Tambahkan layer pertama.</div>';$("editor").classList.add("hidden");return;}
+    state.layers.forEach((layer,i)=>{
+      const row=document.createElement("div");row.className="layeritem"+(layer.id===state.selected?" active":"");
+      const n=document.createElement("div");n.className="layernum";n.textContent=String(i+1);
+      const info=document.createElement("div");info.className="layerinfo";
+      const title=document.createElement("strong");title.textContent=layer.text||"Untitled text";
+      const meta=document.createElement("span");meta.textContent=`${layer.font} · ${layer.size}px · X ${Math.round(layer.x)}, Y ${Math.round(layer.y)}`;
+      info.append(title,meta);
+      const actions=document.createElement("div");actions.className="layeractions";
+      const edit=document.createElement("button");edit.className="btn small";edit.type="button";edit.textContent="Edit";edit.addEventListener("click",()=>selectLayer(layer.id));
+      actions.append(edit);row.append(n,info,actions);row.addEventListener("click",e=>{if(!e.target.closest("button"))selectLayer(layer.id)});list.append(row);
+    });
+    $("editor").classList.toggle("hidden",!getLayer()); updateEditor();
+  }
+  function selectLayer(id){state.selected=id;renderList();updatePreview();}
+  function updateEditor(){
+    const l=getLayer();if(!l)return;
+    $("editorTitle").textContent="Layer · "+(state.layers.indexOf(l)+1);
+    ["textValue","font","weight","size","color","x","y","scale","wrapWidth","align"].forEach(key=>{
+      const prop={textValue:"text"}[key]||key;$(key).value=l[prop];
+    });
+  }
+  function syncEditor(){
+    const l=getLayer();if(!l)return;
+    ["textValue","font","weight","size","color","x","y","scale","wrapWidth","align"].forEach(key=>{
+      const prop={textValue:"text"}[key]||key;const el=$(key);
+      l[prop]=["size","x","y","scale","wrapWidth"].includes(prop)?num(el.value,l[prop]):el.value;
+    });
+    renderList();updatePreview();
+  }
+  function addLayer(){const l=defaults();state.layers.push(l);state.selected=l.id;renderList();updatePreview();$("textValue").focus();}
+  function deleteLayer(){state.layers=state.layers.filter(l=>l.id!==state.selected);state.selected=state.layers.at(-1)?.id||null;renderList();updatePreview();}
+  function setImage(file){
+    if(!file)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)){toast("Format harus PNG, JPG, atau WebP.");return;}
+    if(file.size>12*1024*1024){toast("Ukuran gambar maksimal 12 MB.");return;}
+    if(state.imageUrl)URL.revokeObjectURL(state.imageUrl);
+    state.imageUrl=URL.createObjectURL(file);state.imageName=file.name;
+    const img=document.createElement("img");img.alt="Screenshot preview";img.src=state.imageUrl;
+    const old=$("canvas").querySelector("img");if(old)old.remove();$("canvas").prepend(img);
+    $("emptycanvas").classList.add("hidden");$("imageState").textContent="Image loaded";
+    $("filemeta").style.display="block";$("filemeta").textContent=`${file.name} · ${(file.size/1024).toFixed(1)} KB`;
+    toast("Screenshot berhasil dimuat.");updatePreview();
+  }
+  function startDrag(e){
+    const id=e.currentTarget.dataset.id;selectLayer(id);state.dragging={id,pointerId:e.pointerId};
+    e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();
+  }
+  $("canvas").addEventListener("pointermove",e=>{
+    if(!state.dragging)return;const l=state.layers.find(x=>x.id===state.dragging.id);if(!l)return;
+    const rect=$("canvas").getBoundingClientRect(),w=num($("width").value,1080),h=num($("height").value,1920);
+    l.x=Math.round((e.clientX-rect.left)/rect.width*w);l.y=Math.round((e.clientY-rect.top)/rect.height*h);
+    $("x").value=l.x;$("y").value=l.y;updatePreview();
+  });
+  const stopDrag=()=>{if(state.dragging){state.dragging=null;renderList();}};
+  $("canvas").addEventListener("pointerup",stopDrag);$("canvas").addEventListener("pointercancel",stopDrag);
+  $("chooseBtn").addEventListener("click",()=>$("imageInput").click());
+  $("imageInput").addEventListener("change",e=>setImage(e.target.files[0]));
+  ["dragenter","dragover"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.add("drag")}));
+  ["dragleave","drop"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.remove("drag")}));
+  $("dropzone").addEventListener("drop",e=>setImage(e.dataTransfer.files[0]));
+  $("addLayer").addEventListener("click",addLayer);$("deleteLayer").addEventListener("click",deleteLayer);
+  ["textValue","font","weight","size","color","x","y","scale","wrapWidth","align"].forEach(key=>$(key).addEventListener("input",syncEditor));
+  ["width","height"].forEach(key=>$(key).addEventListener("input",updatePreview));
+  $("resetBtn").addEventListener("click",()=>{state.layers=[];state.selected=null;renderList();updatePreview();toast("Layer teks direset.");});
+  $("exportBtn").addEventListener("click",async()=>{
+    if(!state.layers.length){toast("Tambahkan minimal satu layer teks.");return;}
+    const payload={title:$("projectTitle").value,width:num($("width").value,1080),height:num($("height").value,1920),fps:num($("fps").value,30),duration:num($("duration").value,5000),layers:state.layers};
+    const button=$("exportBtn");button.disabled=true;button.textContent="Generating...";
+    try{
+      const response=await fetch("/api/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      if(!response.ok){let msg="Gagal membuat XML.";try{msg=(await response.json()).error||msg}catch{}throw new Error(msg);}
+      const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");
+      a.href=url;a.download="ss-to-xml-project.xml";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);toast("XML berhasil dibuat dan diunduh.");
+    }catch(err){toast(err.message||"Tidak dapat menghubungi backend. Pastikan deploy Vercel sudah aktif.");}
+    finally{button.disabled=false;button.textContent="Generate XML ↓";}
+  });
+  renderList();updatePreview();
+})();
+</script>
+</body>
+</html>
