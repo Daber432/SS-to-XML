@@ -1,0 +1,17 @@
+{
+  "name": "ss-to-xml",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Screenshot to editable Alight Motion XML generator",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "vercel": "^41.4.1"
+  },
+  "type": "module"
+}
