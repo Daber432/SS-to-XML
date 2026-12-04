@@ -91,7 +91,7 @@
   const getLayer = () => state.layers.find(x=>x.id===state.selected);
   const defaults = () => ({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),text:"New text",font:"Roboto",weight:"400",size:48,color:"#ffffff",x:540,y:960,scale:1,wrapWidth:900,align:"left"});
   function updatePreview(){
-    const canvas=$("canvas"); canvas.querySelectorAll(".textnode").forEach(n=>n.remove());
+    const canvas=$("canvas"); canvas.style.aspectRatio=`${num($("width").value,1080)} / ${num($("height").value,1920)}`; canvas.querySelectorAll(".textnode").forEach(n=>n.remove());
     $("emptycanvas").classList.toggle("hidden",!!state.imageUrl);
     const w=num($("width").value,1080),h=num($("height").value,1920);
     state.layers.forEach(layer=>{
@@ -185,7 +185,7 @@
     if(file.size>12*1024*1024){toast("Ukuran gambar maksimal 12 MB.");return;}
     if(state.imageUrl)URL.revokeObjectURL(state.imageUrl);
     state.imageUrl=URL.createObjectURL(file);state.imageName=file.name;state.imageFile=file;
-    const img=document.createElement("img");img.alt="Screenshot preview";img.src=state.imageUrl;img.onload=()=>{state.imageWidth=img.naturalWidth;state.imageHeight=img.naturalHeight;};
+    const img=document.createElement("img");img.alt="Screenshot preview";img.src=state.imageUrl;img.onload=()=>{state.imageWidth=img.naturalWidth;state.imageHeight=img.naturalHeight;const scale=Math.min(1,4320/Math.max(img.naturalWidth,img.naturalHeight));$("width").value=Math.max(1,Math.round(img.naturalWidth*scale));$("height").value=Math.max(1,Math.round(img.naturalHeight*scale));updatePreview();};
     const old=$("canvas").querySelector("img");if(old)old.remove();$("canvas").prepend(img);
     $("emptycanvas").classList.add("hidden");$("imageState").textContent="Image loaded";$("ocrBtn").disabled=false;
     $("filemeta").style.display="block";$("filemeta").textContent=`${file.name} · ${(file.size/1024).toFixed(1)} KB`;
