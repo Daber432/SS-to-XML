@@ -26,7 +26,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">S/XML</div><div><h1>SS to XML</h1><p>Conversion studio</p></div></div>
-    <div class="status"><i class="dot"></i> V1 · Text layer builder</div>
+    <div class="status"><i class="dot"></i> V4 · OCR candidate review</div>
   </header>
   <section class="intro">
     <div class="eyebrow">Alight Motion project utility</div>
@@ -175,8 +175,8 @@
   function addSelectedOcr(){
     const selected=state.ocrCandidates.filter(c=>c.selected);
     if(!selected.length){toast("Pilih kandidat teks terlebih dahulu.");return;}
-    const w=state.imageWidth||num($("width").value,1080),h=state.imageHeight||num($("height").value,1920);
-    selected.forEach(c=>{const b=c.bbox;const l=defaults();l.text=c.text;l.size=Math.max(12,Math.round((b.y1-b.y0)*.82));l.x=Math.round((b.x0+b.x1)/2);l.y=Math.round((b.y0+b.y1)/2);l.wrapWidth=Math.max(40,Math.round((b.x1-b.x0)*1.5));state.layers.push(l);state.selected=l.id;});
+    const w=num($("width").value,1080),h=num($("height").value,1920),sx=w/(state.imageWidth||w),sy=h/(state.imageHeight||h);
+    selected.forEach(c=>{const b=c.bbox;const l=defaults();l.text=c.text;l.size=Math.max(12,Math.round((b.y1-b.y0)*.82*sy));l.x=Math.round(((b.x0+b.x1)/2)*sx);l.y=Math.round(((b.y0+b.y1)/2)*sy);l.wrapWidth=Math.max(40,Math.round((b.x1-b.x0)*1.5*sx));state.layers.push(l);state.selected=l.id;});
     renderList();updatePreview();$("ocrPanel").classList.add("hidden");toast(`${selected.length} text layer ditambahkan. Periksa posisi dan font sebelum ekspor.`);
   }
   function setImage(file){
