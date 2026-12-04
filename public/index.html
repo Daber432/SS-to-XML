@@ -39,9 +39,9 @@
       <div class="panelhead"><div><h3>01 / Source & preview</h3><div class="sub">Screenshot sebagai referensi visual</div></div><span class="sub" id="imageState">No image</span></div>
       <div class="panelbody">
         <div class="drop" id="dropzone">
-          <div><div class="uploadicon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div><strong>Choose a screenshot</strong><span>PNG, JPG, atau WebP · Maksimal 12 MB</span><button class="btn" id="chooseBtn" type="button">Browse image</button><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div><div class="uploadicon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div><strong>Choose a screenshot</strong><span>PNG, JPG, atau WebP · Maksimal 12 MB</span><button class="btn" id="chooseBtn" type="button">Browse image</button><button class="btn primary" id="ocrBtn" type="button" disabled>Scan text (OCR)</button><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
         </div>
-        <div class="filemeta" id="filemeta"></div>
+        <div class="filemeta" id="filemeta"></div><div id="ocrPanel" class="editorbox hidden"><div class="editorhead"><strong>OCR candidates — review before adding</strong><span class="sub" id="ocrSummary"></span></div><div id="ocrCandidates" class="layerlist"></div><div class="footeractions"><button class="btn" id="clearOcr" type="button">Discard</button><button class="btn primary" id="addOcr" type="button">Add selected layers</button></div><p class="previewhint">Deteksi otomatis dapat salah membaca garis sketsa. Kandidat tidak dimasukkan ke project sebelum kamu memilihnya.</p></div>
         <div class="previewwrap"><div class="canvas" id="canvas"><div class="emptycanvas" id="emptycanvas">Screenshot preview<br>Upload gambar untuk memulai</div></div></div>
         <div class="previewhint">Preview hanya untuk penempatan visual. Drag layer teks pada canvas untuk mengubah posisinya.</div>
         <div class="sectionlabel">Project settings</div>
@@ -81,10 +81,11 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { imageUrl:null, imageName:"", layers:[], selected:null, dragging:null };
+  const state = { imageUrl:null, imageName:"", imageFile:null, imageWidth:0, imageHeight:0, ocrCandidates:[], layers:[], selected:null, dragging:null };
   const toast = message => { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2600); };
   const num = (v,d) => Number.isFinite(Number(v)) ? Number(v) : d;
   const getLayer = () => state.layers.find(x=>x.id===state.selected);
@@ -138,15 +139,55 @@
   }
   function addLayer(){const l=defaults();state.layers.push(l);state.selected=l.id;renderList();updatePreview();$("textValue").focus();}
   function deleteLayer(){state.layers=state.layers.filter(l=>l.id!==state.selected);state.selected=state.layers.at(-1)?.id||null;renderList();updatePreview();}
+  async function runOcr(){
+    if(!state.imageFile || !window.Tesseract){toast("OCR engine belum siap. Periksa koneksi internet.");return;}
+    const btn=$("ocrBtn");btn.disabled=true;btn.textContent="Scanning...";$("ocrPanel").classList.remove("hidden");$("ocrCandidates").innerHTML="<div class=\"emptylayers\">Membaca teks pada gambar...</div>";
+    let worker;
+    try{
+      worker=await Tesseract.createWorker("eng+ind",1,{logger:m=>{if(m.status==="recognizing text")btn.textContent=`Scanning ${Math.round((m.progress||0)*100)}%`;}});
+      const result=await worker.recognize(state.imageFile,{rotateAuto:true});
+      const words=(result.data.words||[]).map(w=>({text:String(w.text||"").trim(),confidence:Number(w.confidence)||0,bbox:w.bbox||{x0:0,y0:0,x1:0,y1:0}}));
+      const seen=new Set();
+      state.ocrCandidates=words.filter(w=>{
+        const t=w.text, alpha=(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length, digits=(t.match(/[0-9]/g)||[]).length, total=(t.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
+        const width=w.bbox.x1-w.bbox.x0,height=w.bbox.y1-w.bbox.y0, key=t.toLowerCase()+":"+Math.round(w.bbox.x0/8)+":"+Math.round(w.bbox.y0/8);
+        if(w.confidence<68 || t.length<2 || alpha<2 || total/t.length<.72 || width<5 || height<5 || width/height>18 || height/width>4 || seen.has(key))return false;
+        seen.add(key);return true;
+      }).map((w,i)=>({...w,id:String(i),selected:w.confidence>=78}));
+      renderOcrCandidates();
+      $("ocrSummary").textContent=`${state.ocrCandidates.length} candidates · ${words.length} raw words`;
+      if(!state.ocrCandidates.length)toast("Tidak ada kandidat teks yang lolos filter. Coba gambar lebih tajam.");
+    }catch(error){console.error(error);toast("OCR gagal: "+(error.message||"unknown error"));}
+    finally{if(worker)await worker.terminate();btn.disabled=false;btn.textContent="Scan text (OCR)";}
+  }
+  function renderOcrCandidates(){
+    const host=$("ocrCandidates");host.innerHTML="";
+    if(!state.ocrCandidates.length){host.innerHTML="<div class=\"emptylayers\">Belum ada kandidat yang lolos filter.</div>";return;}
+    state.ocrCandidates.forEach(c=>{
+      const row=document.createElement("label");row.className="layeritem";row.style.cursor="pointer";
+      const check=document.createElement("input");check.type="checkbox";check.checked=c.selected;check.addEventListener("change",()=>c.selected=check.checked);
+      const info=document.createElement("div");info.className="layerinfo";
+      const title=document.createElement("strong");title.textContent=c.text;
+      const meta=document.createElement("span");meta.textContent=`Confidence ${Math.round(c.confidence)}% · ${Math.round(c.bbox.x0)}, ${Math.round(c.bbox.y0)}`;
+      info.append(title,meta);row.append(check,info);host.append(row);
+    });
+  }
+  function addSelectedOcr(){
+    const selected=state.ocrCandidates.filter(c=>c.selected);
+    if(!selected.length){toast("Pilih kandidat teks terlebih dahulu.");return;}
+    const w=state.imageWidth||num($("width").value,1080),h=state.imageHeight||num($("height").value,1920);
+    selected.forEach(c=>{const b=c.bbox;const l=defaults();l.text=c.text;l.size=Math.max(12,Math.round((b.y1-b.y0)*.82));l.x=Math.round((b.x0+b.x1)/2);l.y=Math.round((b.y0+b.y1)/2);l.wrapWidth=Math.max(40,Math.round((b.x1-b.x0)*1.5));state.layers.push(l);state.selected=l.id;});
+    renderList();updatePreview();$("ocrPanel").classList.add("hidden");toast(`${selected.length} text layer ditambahkan. Periksa posisi dan font sebelum ekspor.`);
+  }
   function setImage(file){
     if(!file)return;
     if(!["image/png","image/jpeg","image/webp"].includes(file.type)){toast("Format harus PNG, JPG, atau WebP.");return;}
     if(file.size>12*1024*1024){toast("Ukuran gambar maksimal 12 MB.");return;}
     if(state.imageUrl)URL.revokeObjectURL(state.imageUrl);
-    state.imageUrl=URL.createObjectURL(file);state.imageName=file.name;
-    const img=document.createElement("img");img.alt="Screenshot preview";img.src=state.imageUrl;
+    state.imageUrl=URL.createObjectURL(file);state.imageName=file.name;state.imageFile=file;
+    const img=document.createElement("img");img.alt="Screenshot preview";img.src=state.imageUrl;img.onload=()=>{state.imageWidth=img.naturalWidth;state.imageHeight=img.naturalHeight;};
     const old=$("canvas").querySelector("img");if(old)old.remove();$("canvas").prepend(img);
-    $("emptycanvas").classList.add("hidden");$("imageState").textContent="Image loaded";
+    $("emptycanvas").classList.add("hidden");$("imageState").textContent="Image loaded";$("ocrBtn").disabled=false;
     $("filemeta").style.display="block";$("filemeta").textContent=`${file.name} · ${(file.size/1024).toFixed(1)} KB`;
     toast("Screenshot berhasil dimuat.");updatePreview();
   }
@@ -162,7 +203,7 @@
   });
   const stopDrag=()=>{if(state.dragging){state.dragging=null;renderList();}};
   $("canvas").addEventListener("pointerup",stopDrag);$("canvas").addEventListener("pointercancel",stopDrag);
-  $("chooseBtn").addEventListener("click",()=>$("imageInput").click());
+  $("chooseBtn").addEventListener("click",()=>$("imageInput").click());$("ocrBtn").addEventListener("click",runOcr);$("addOcr").addEventListener("click",addSelectedOcr);$("clearOcr").addEventListener("click",()=>{$("ocrPanel").classList.add("hidden");state.ocrCandidates=[];});
   $("imageInput").addEventListener("change",e=>setImage(e.target.files[0]));
   ["dragenter","dragover"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.add("drag")}));
   ["dragleave","drop"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.remove("drag")}));
