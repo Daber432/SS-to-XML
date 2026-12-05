@@ -1,22 +1,24 @@
-# SS to XML
+# SS to XML — Netlify
 
-Tool untuk menyusun layer teks dan mengekspor XML eksperimental untuk pengujian Alight Motion.
+Tool untuk mendeteksi baris teks dari screenshot dan menyiapkan layer teks editable untuk Alight Motion.
 
-## OCR review update
+## Alur V5
+1. Upload screenshot PNG/JPG/WebP.
+2. Jalankan OCR. OCR bekerja pada level baris, bukan membuat satu layer untuk setiap kata.
+3. Sistem memperkirakan warna teks dari piksel di area teks, ukuran dari tinggi bounding box, dan ketebalan dari kepadatan piksel. Font family saat ini memakai Roboto sebagai fallback yang konsisten; OCR tidak dapat mengidentifikasi nama font asli secara pasti.
+4. Export project ZIP. Paket berisi `project.xml`, screenshot asli pada `assets/`, dan README.
 
-- OCR berjalan di browser menggunakan Tesseract.js 5 (bahasa Inggris + Indonesia).
-- Kandidat kata disaring berdasarkan confidence, komposisi karakter, ukuran kotak, dan rasio aspek.
-- Hasil OCR ditampilkan sebagai kandidat yang harus ditinjau. Pengguna memilih mana yang akan dijadikan layer.
-- Posisi kandidat dipetakan dari bounding box OCR ke koordinat gambar sumber; font dan ukuran tetap perlu diperiksa manual.
+## Deploy Netlify
+- Build command: kosong
+- Publish directory: `public`
+- Functions directory: `netlify/functions`
+- Branch: `main`
+- Node: 20+
 
-## Batasan yang belum diselesaikan
+## Batas kompatibilitas Alight Motion
+XML contoh dari pengguna menggunakan URI Android MediaStore seperti `content://media/external/images/media/...`. Website statis tidak memiliki akses untuk mendaftarkan file unggahan ke Android MediaStore, sehingga tidak boleh membuat URI palsu. V5 membundel file gambar dan memakai referensi relatif `assets/<filename>` di XML. Alight Motion mungkin tidak menyelesaikan URI relatif secara otomatis; jika media ditandai hilang, ekstrak ZIP dan relink layer gambar ke file di folder `assets` dari dalam Alight Motion.
 
-- Tesseract melakukan OCR/layout analysis, bukan model text-detector khusus seperti DBNet/CRAFT. Filter heuristik mengurangi sebagian false positive, tetapi **tidak menjamin sketsa tidak terbaca sebagai teks**.
-- Belum ada inpainting untuk menghapus tulisan asli dari gambar.
-- XML saat ini hanya berisi layer teks. Gambar sumber belum tertanam/terhubung sebagai media native Alight Motion; jangan menganggap ZIP/XML otomatis membawa gambar ke project.
-- Identifikasi font asli belum tersedia. Font di editor adalah pilihan manual.
-- Kompatibilitas XML dan transformasi harus diuji terhadap versi Alight Motion target. Tidak ada klaim bahwa hasil sudah identik pixel-perfect.
+Struktur layer gambar mengikuti pola `media` + `shape fillType="media"` pada XML contoh Alight Motion 5.0.273. Hasil impor tetap harus diuji pada versi Alight Motion target.
 
-## Deploy
-
-Deploy repository ini ke Vercel. OCR membutuhkan koneksi internet untuk memuat Tesseract.js dari CDN dan model bahasa saat pertama kali dipakai.
+## Batas OCR / styling
+OCR berbasis Tesseract (bahasa Inggris + Indonesia). Filtering mengurangi noise tetapi tidak menjamin semua coretan/sketsa ditolak. Warna, ukuran, dan ketebalan adalah estimasi dari piksel, bukan pemulihan metadata font asli. Font family belum dikenali dengan model font-classification khusus.
