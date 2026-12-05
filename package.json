@@ -6,12 +6,5 @@
   "engines": {
     "node": ">=20"
   },
-  "scripts": {
-    "dev": "vercel dev"
-  },
-  "dependencies": {},
-  "devDependencies": {
-    "vercel": "^41.4.1"
-  },
   "type": "module"
 }
