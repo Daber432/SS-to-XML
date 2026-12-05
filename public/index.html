@@ -26,7 +26,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">S/XML</div><div><h1>SS to XML</h1><p>Conversion studio</p></div></div>
-    <div class="status"><i class="dot"></i> V4 · OCR candidate review</div>
+    <div class="status"><i class="dot"></i> V5 · Auto typography + source image</div>
   </header>
   <section class="intro">
     <div class="eyebrow">Alight Motion project utility</div>
@@ -36,7 +36,7 @@
 
   <main class="workspace">
     <section class="panel">
-      <div class="panelhead"><div><h3>01 / Source & preview</h3><div class="sub">Screenshot sebagai referensi visual</div></div><span class="sub" id="imageState">No image</span></div>
+      <div class="panelhead"><div><h3>01 / Source & preview</h3><div class="sub">Screenshot asli dipertahankan sebagai layer media</div></div><span class="sub" id="imageState">No image</span></div>
       <div class="panelbody">
         <div class="drop" id="dropzone">
           <div><div class="uploadicon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div><strong>Choose a screenshot</strong><span>PNG, JPG, atau WebP · Maksimal 12 MB</span><button class="btn" id="chooseBtn" type="button">Browse image</button><button class="btn primary" id="ocrBtn" type="button" disabled>Scan text (OCR)</button><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
@@ -56,7 +56,7 @@
     </section>
 
     <section class="panel">
-      <div class="panelhead"><div><h3>02 / Editable text layers</h3><div class="sub">Tambah dan atur teks secara manual</div></div><button class="btn small" id="addLayer" type="button">+ Add layer</button></div>
+      <div class="panelhead"><div><h3>02 / Editable text layers</h3><div class="sub">Hasil OCR dengan styling otomatis</div></div><button class="btn small" id="addLayer" type="button">+ Add layer</button></div>
       <div class="panelbody">
         <div id="layerList" class="layerlist"><div class="emptylayers">Belum ada layer teks. Tambahkan layer pertama.</div></div>
         <div class="editorbox hidden" id="editor">
@@ -74,14 +74,14 @@
             <div class="field"><label for="align">Alignment</label><select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
           </div>
         </div>
-        <div class="notice"><b>Catatan kompatibilitas:</b> V1 menghasilkan layer teks editable berdasarkan struktur XML contoh. Screenshot belum dikemas sebagai media native Alight Motion; fitur pengemasan aset, OCR otomatis, dan segmentasi akan dikerjakan setelah pengujian impor XML dasar.</div>
-        <div class="footeractions"><button class="btn" id="resetBtn" type="button">Reset</button><button class="btn primary" id="exportBtn" type="button">Generate XML ↓</button></div>
+        <div class="notice"><b>Ekspor aset:</b> ZIP berisi project.xml dan screenshot asli di folder assets. Alight Motion mungkin meminta relink media karena URI relatif tidak otomatis terdaftar di galeri Android.</div>
+        <div class="footeractions"><button class="btn" id="resetBtn" type="button">Reset</button><button class="btn primary" id="exportBtn" type="button">Export project ZIP ↓</button></div>
       </div>
     </section>
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -139,24 +139,50 @@
   }
   function addLayer(){const l=defaults();state.layers.push(l);state.selected=l.id;renderList();updatePreview();$("textValue").focus();}
   function deleteLayer(){state.layers=state.layers.filter(l=>l.id!==state.selected);state.selected=state.layers.at(-1)?.id||null;renderList();updatePreview();}
+  function inferTextStyle(box){
+    const img=$("canvas").querySelector("img");
+    if(!img||!img.complete) return {color:"#ffffff",weight:"400",font:"Roboto"};
+    const pad=3,x=Math.max(0,Math.floor(box.x0-pad)),y=Math.max(0,Math.floor(box.y0-pad));
+    const w=Math.max(1,Math.min(state.imageWidth-x,Math.ceil(box.x1-box.x0+pad*2)));
+    const hgt=Math.max(1,Math.min(state.imageHeight-y,Math.ceil(box.y1-box.y0+pad*2)));
+    const cv=document.createElement("canvas");cv.width=w;cv.height=hgt;
+    const cx=cv.getContext("2d",{willReadFrequently:true});cx.drawImage(img,x,y,w,hgt,0,0,w,hgt);
+    const data=cx.getImageData(0,0,w,hgt).data;
+    const corner=[];const at=(px,py)=>{const i=(py*w+px)*4;return [data[i],data[i+1],data[i+2]]};
+    [[0,0],[w-1,0],[0,hgt-1],[w-1,hgt-1]].forEach(([a,b])=>corner.push(at(a,b)));
+    const bg=corner.reduce((a,c)=>a.map((v,i)=>v+c[i]/4),[0,0,0]);
+    const bins=new Map();let ink=0;
+    for(let yy=1;yy<hgt-1;yy++)for(let xx=1;xx<w-1;xx++){
+      const i=(yy*w+xx)*4,r=data[i],g=data[i+1],b=data[i+2];
+      const dist=Math.abs(r-bg[0])+Math.abs(g-bg[1])+Math.abs(b-bg[2]);
+      if(dist<95)continue;ink++;
+      const key=[r>>3,g>>3,b>>3].join(",");
+      const old=bins.get(key)||{n:0,r:0,g:0,b:0};old.n++;old.r+=r;old.g+=g;old.b+=b;bins.set(key,old);
+    }
+    const best=[...bins.values()].sort((a,b)=>b.n-a.n)[0];
+    const hex=best?"#"+[best.r,best.g,best.b].map(v=>Math.round(v/best.n).toString(16).padStart(2,"0")).join(""):"#ffffff";
+    const inkRatio=ink/Math.max(1,w*hgt);
+    const weight=inkRatio>.22?"700":inkRatio>.12?"600":inkRatio>.065?"500":"400";
+    return {color:hex,weight,font:"Roboto"};
+  }
   async function runOcr(){
-    if(!state.imageFile || !window.Tesseract){toast("OCR engine belum siap. Periksa koneksi internet.");return;}
-    const btn=$("ocrBtn");btn.disabled=true;btn.textContent="Scanning...";$("ocrPanel").classList.remove("hidden");$("ocrCandidates").innerHTML="<div class=\"emptylayers\">Membaca teks pada gambar...</div>";
+    if(!state.imageFile||!window.Tesseract){toast("OCR engine belum siap. Periksa koneksi internet.");return;}
+    const btn=$("ocrBtn");btn.disabled=true;btn.textContent="Scanning...";$("ocrPanel").classList.remove("hidden");$("ocrCandidates").innerHTML="<div class=\"emptylayers\">Mendeteksi baris teks dan menganalisis tampilannya...</div>";
     let worker;
     try{
       worker=await Tesseract.createWorker("eng+ind",1,{logger:m=>{if(m.status==="recognizing text")btn.textContent=`Scanning ${Math.round((m.progress||0)*100)}%`;}});
       const result=await worker.recognize(state.imageFile,{rotateAuto:true});
-      const words=(result.data.words||[]).map(w=>({text:String(w.text||"").trim(),confidence:Number(w.confidence)||0,bbox:w.bbox||{x0:0,y0:0,x1:0,y1:0}}));
+      const lines=result.data.lines||[];
       const seen=new Set();
-      state.ocrCandidates=words.filter(w=>{
-        const t=w.text, alpha=(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length, digits=(t.match(/[0-9]/g)||[]).length, total=(t.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
-        const width=w.bbox.x1-w.bbox.x0,height=w.bbox.y1-w.bbox.y0, key=t.toLowerCase()+":"+Math.round(w.bbox.x0/8)+":"+Math.round(w.bbox.y0/8);
-        if(w.confidence<68 || t.length<2 || alpha<2 || total/t.length<.72 || width<5 || height<5 || width/height>18 || height/width>4 || seen.has(key))return false;
+      state.ocrCandidates=lines.map(line=>({text:String(line.text||"").replace(/\\s+/g," ").trim(),confidence:Number(line.confidence)||0,bbox:line.bbox||{x0:0,y0:0,x1:0,y1:0}})).filter(line=>{
+        const t=line.text,alpha=(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length,box=line.bbox;
+        const bw=box.x1-box.x0,bh=box.y1-box.y0,key=t.toLowerCase()+":"+Math.round(box.x0/12)+":"+Math.round(box.y0/12);
+        if(line.confidence<58||t.length<2||alpha<2||bw<8||bh<7||bw/bh>35||bh/bw>2.8||seen.has(key))return false;
         seen.add(key);return true;
-      }).map((w,i)=>({...w,id:String(i),selected:w.confidence>=78}));
+      }).map((line,i)=>({...line,id:String(i),selected:true,style:inferTextStyle(line.bbox)}));
       renderOcrCandidates();
-      $("ocrSummary").textContent=`${state.ocrCandidates.length} candidates · ${words.length} raw words`;
-      if(!state.ocrCandidates.length)toast("Tidak ada kandidat teks yang lolos filter. Coba gambar lebih tajam.");
+      $("ocrSummary").textContent=`${state.ocrCandidates.length} text lines · auto style`;
+      if(!state.ocrCandidates.length)toast("Tidak ada baris teks yang terdeteksi. Coba gambar lebih tajam.");
     }catch(error){console.error(error);toast("OCR gagal: "+(error.message||"unknown error"));}
     finally{if(worker)await worker.terminate();btn.disabled=false;btn.textContent="Scan text (OCR)";}
   }
@@ -174,10 +200,16 @@
   }
   function addSelectedOcr(){
     const selected=state.ocrCandidates.filter(c=>c.selected);
-    if(!selected.length){toast("Pilih kandidat teks terlebih dahulu.");return;}
+    if(!selected.length){toast("Tidak ada teks terpilih.");return;}
     const w=num($("width").value,1080),h=num($("height").value,1920),sx=w/(state.imageWidth||w),sy=h/(state.imageHeight||h);
-    selected.forEach(c=>{const b=c.bbox;const l=defaults();l.text=c.text;l.size=Math.max(12,Math.round((b.y1-b.y0)*.82*sy));l.x=Math.round(((b.x0+b.x1)/2)*sx);l.y=Math.round(((b.y0+b.y1)/2)*sy);l.wrapWidth=Math.max(40,Math.round((b.x1-b.x0)*1.5*sx));state.layers.push(l);state.selected=l.id;});
-    renderList();updatePreview();$("ocrPanel").classList.add("hidden");toast(`${selected.length} text layer ditambahkan. Periksa posisi dan font sebelum ekspor.`);
+    selected.forEach(c=>{
+      const b=c.bbox,style=c.style||{color:"#ffffff",weight:"400",font:"Roboto"},l=defaults();
+      l.text=c.text;l.font=style.font;l.weight=style.weight;l.color=style.color;
+      l.size=Math.max(12,Math.round((b.y1-b.y0)*.88*sy));l.x=Math.round(((b.x0+b.x1)/2)*sx);l.y=Math.round(((b.y0+b.y1)/2)*sy);
+      l.wrapWidth=Math.max(40,Math.round((b.x1-b.x0)*1.18*sx));l.align="center";state.layers.push(l);
+    });
+    state.selected=state.layers.at(-1)?.id||null;renderList();updatePreview();$("ocrPanel").classList.add("hidden");
+    toast(`${selected.length} baris teks ditambahkan dengan styling otomatis.`);
   }
   function setImage(file){
     if(!file)return;
@@ -213,16 +245,22 @@
   ["width","height"].forEach(key=>$(key).addEventListener("input",updatePreview));
   $("resetBtn").addEventListener("click",()=>{state.layers=[];state.selected=null;renderList();updatePreview();toast("Layer teks direset.");});
   $("exportBtn").addEventListener("click",async()=>{
-    if(!state.layers.length){toast("Tambahkan minimal satu layer teks.");return;}
-    const payload={title:$("projectTitle").value,width:num($("width").value,1080),height:num($("height").value,1920),fps:num($("fps").value,30),duration:num($("duration").value,5000),layers:state.layers};
-    const button=$("exportBtn");button.disabled=true;button.textContent="Generating...";
+    if(!state.imageFile){toast("Unggah screenshot sumber terlebih dahulu.");return;}
+    if(!state.layers.length){toast("Jalankan OCR dan tambahkan layer teks terlebih dahulu.");return;}
+    if(!window.JSZip){toast("Komponen ZIP belum siap. Muat ulang halaman.");return;}
+    const payload={title:$("projectTitle").value,width:num($("width").value,1080),height:num($("height").value,1920),fps:num($("fps").value,30),duration:num($("duration").value,5000),layers:state.layers,sourceImage:{filename:state.imageName.replace(/[^a-zA-Z0-9._-]/g,"_"),width:state.imageWidth,height:state.imageHeight,type:state.imageFile.type,size:state.imageFile.size}};
+    const button=$("exportBtn");button.disabled=true;button.textContent="Packaging...";
     try{
       const response=await fetch("/.netlify/functions/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       if(!response.ok){let msg="Gagal membuat XML.";try{msg=(await response.json()).error||msg}catch{}throw new Error(msg);}
-      const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");
-      a.href=url;a.download="ss-to-xml-project.xml";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);toast("XML berhasil dibuat dan diunduh.");
-    }catch(err){toast(err.message||"Tidak dapat menghubungi backend. Pastikan deploy Netlify sudah aktif.");}
-    finally{button.disabled=false;button.textContent="Generate XML ↓";}
+      const xml=await response.text(),zip=new JSZip();
+      zip.file("project.xml",xml);zip.file("assets/"+payload.sourceImage.filename,state.imageFile);
+      zip.file("README.txt","SS to XML project package\\n\\nproject.xml: editable text layers plus source-image media reference.\\nassets/: original uploaded screenshot.\\n\\nIf Alight Motion shows missing media, relink the image layer to assets/"+payload.sourceImage.filename+" from the extracted package. Relative media paths are not guaranteed to resolve automatically on Android.\\n");
+      const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ss-to-xml-project.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+      toast("ZIP project dibuat: XML + screenshot asli + layer teks.");
+    }catch(err){toast(err.message||"Tidak dapat menghubungi Netlify backend.");}
+    finally{button.disabled=false;button.textContent="Export project ZIP ↓";}
   });
   renderList();updatePreview();
 })();
