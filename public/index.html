@@ -217,11 +217,11 @@
     const payload={title:$("projectTitle").value,width:num($("width").value,1080),height:num($("height").value,1920),fps:num($("fps").value,30),duration:num($("duration").value,5000),layers:state.layers};
     const button=$("exportBtn");button.disabled=true;button.textContent="Generating...";
     try{
-      const response=await fetch("/api/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const response=await fetch("/.netlify/functions/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       if(!response.ok){let msg="Gagal membuat XML.";try{msg=(await response.json()).error||msg}catch{}throw new Error(msg);}
       const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");
       a.href=url;a.download="ss-to-xml-project.xml";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);toast("XML berhasil dibuat dan diunduh.");
-    }catch(err){toast(err.message||"Tidak dapat menghubungi backend. Pastikan deploy Vercel sudah aktif.");}
+    }catch(err){toast(err.message||"Tidak dapat menghubungi backend. Pastikan deploy Netlify sudah aktif.");}
     finally{button.disabled=false;button.textContent="Generate XML ↓";}
   });
   renderList();updatePreview();
